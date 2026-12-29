@@ -1,25 +1,33 @@
 #!/bin/sh
-mkdir -p bin || exit 1
-case $OSTYPE in
-  "linux-gnu"*) MINIFIER_BIN=linux ;;
-  "darwin"*)    MINIFIER_BIN=macos ;;
+set -eu
+VERSION=v0.1.6
+case "$(uname -s)" in
+  Darwin) platform=macos ;;
+  Linux)
+    platform=linux
+    if [ -f /etc/alpine-release ]; then platform=alpine; fi
+    ;;
+  *) echo "Unsupported operating system: $(uname -s)" >&2; exit 1 ;;
 esac
-if [ -e /etc/os-release ]; then
-  . /etc/os-release
-  case $ID in
-    "alpine"*) MINIFIER_BIN=alpine ;;
-    *) MINIFIER_BIN=linux ;;
-  esac
-fi
-echo "$MINIFIER_BIN detected, downloading minifier binary..."
-VERSION=v0.1.5
-if type wget > /dev/null; then
-  wget https://github.com/sam0x17/es6-minifier/releases/download/$VERSION/minify-$MINIFIER_BIN -O bin/es6-minifier || exit 1
-elif type curl > /dev/null; then
-  curl -L --url https://github.com/sam0x17/es6-minifier/releases/download/$VERSION/minify-$MINIFIER_BIN --output bin/es6-minifier || exit 1
+case "$(uname -m)" in
+  x86_64|amd64) asset="minify-$platform" ;;
+  arm64|aarch64) asset="minify-$platform-arm64" ;;
+  *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+esac
+
+mkdir -p bin
+url="https://github.com/sam0x17/es6-minifier/releases/download/$VERSION/$asset"
+echo "Downloading $asset $VERSION..."
+tmp=$(mktemp bin/es6-minifier.XXXXXX)
+trap 'rm -f "$tmp"' EXIT
+if command -v curl >/dev/null 2>&1; then
+  curl -fsSL "$url" -o "$tmp"
+elif command -v wget >/dev/null 2>&1; then
+  wget -q "$url" -O "$tmp"
 else
-  echo "neither wget nor curl were found, attempting to install wget"
-  apk add wget || apt-get update && apt-get install wget -y || yum install wget || exit 1
-  wget https://github.com/sam0x17/es6-minifier/releases/download/$VERSION/minify-$MINIFIER_BIN -O bin/es6-minifier || exit 1
+  echo "Install curl or wget to download es6-minifier" >&2
+  exit 1
 fi
-chmod +x bin/es6-minifier
+test -s "$tmp"
+chmod 755 "$tmp"
+mv -f "$tmp" bin/es6-minifier

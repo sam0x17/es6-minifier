@@ -23,12 +23,12 @@ Right now there are no configurable options however this could be easily
 added by passing JSON options to `minify.js` and adding a bit of code
 on the crystal side. Pull requests welcome!
 
-Currently supports linux, macos, and alpine. Could easily support FreeBSD
-and Windows with a several line change.
+Prebuilt binaries are available for x86-64 and ARM64 on Linux, Alpine and
+macOS 13.5 or newer. Installation requires curl or wget.
 
 ## Installation
 
-Just add the following to yoour `shard.yml`:
+Just add the following to your `shard.yml`:
 ```
 dependencies:
   es6-minifier:
